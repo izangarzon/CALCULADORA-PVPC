@@ -1,0 +1,12 @@
+{
+  "_AVISO": "VALORES DE EJEMPLO. Copia aquí los de TU contrato/factura. Los peajes, cargos, margen e impuestos cambian: verifícalos.",
+  "potencia_punta_kw": 4.6,
+  "potencia_valle_kw": 4.6,
+  "precio_potencia_punta_eur_kw_dia": 0.0,
+  "precio_potencia_valle_eur_kw_dia": 0.0,
+  "bono_social_eur_dia": 0.0,
+  "impuesto_electrico_pct": 5.11269632,
+  "impuesto_electrico_minimo_eur_mwh": 0.5,
+  "alquiler_contador_eur_mes": 0.0,
+  "iva_pct": 21
+}

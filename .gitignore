@@ -1,0 +1,44 @@
+### Compilación y ejecución ###
+target/
+out/
+out-test/
+cache_precios/
+detalle_horario.csv
+detalle_*.csv
+*.log
+*.class
+*.jar
+
+### IntelliJ IDEA ###
+.idea/
+*.iws
+*.iml
+*.ipr
+
+### Eclipse / STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+
+### VS Code ###
+.vscode/
+
+### Secretos locales ###
+.env
+*.token
+
+### Sistema ###
+Thumbs.db
+.DS_Store

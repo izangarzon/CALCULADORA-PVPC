@@ -1,5 +1,20 @@
 # Calculadora PVPC 2.0TD (Java, sin dependencias externas)
 
+## Versión web
+
+La interfaz web está en `index.html`, `styles.css` y `app.js`. El servidor local
+`server.js` evita problemas de CORS y envía el token a ESIOS desde el propio
+servidor, sin guardarlo en disco.
+
+```cmd
+node server.js --token TU_TOKEN
+```
+
+También puedes definir `ESIOS_TOKEN` o `ESIOS_API_TOKEN` y arrancar con `node
+server.js`. El token se queda en el servidor local; no se solicita ni se envía
+desde el formulario web. Abre <http://localhost:3000> y carga el CSV junto con
+los datos reales del contrato.
+
 Proyecto autónomo para calcular el coste horario del PVPC y la factura completa a
 partir de un CSV/XLSX de consumos. Usa el indicador oficial **1001** de ESIOS
 (FEU PVPC 2.0TD), zona **8741 (Península)**, y convierte los precios de €/MWh a
@@ -70,6 +85,7 @@ run.cmd consumos_noviembre.csv --token TU_TOKEN
 Notas:
 - No hace falta indicar fecha de inicio ni fin: se toman del propio CSV. Si quieres limitar el periodo, puedes usar `--inicio` y `--fin`.
 - El token se pasa por argumento (`--token TU_TOKEN`). También se admite `ESIOS_TOKEN`/`ESIOS_API_TOKEN` en la sesión.
+- Para la web, inicia `server.js` con su propio argumento `--token TU_TOKEN` o la variable de entorno: los argumentos de `run.cmd` no se comparten con el proceso web.
 - `run.cmd` arranca PowerShell con `-ExecutionPolicy Bypass`, así que funciona aunque la ejecución de scripts `.ps1` esté deshabilitada.
 
 ### Opciones
@@ -132,5 +148,6 @@ cambian con la normativa y deben verificarse contra el BOE/CNMC.
 ## Token y seguridad
 
 - El token se lee de `ESIOS_TOKEN` o `ESIOS_API_TOKEN`.
+- En la interfaz web se configura al iniciar `server.js` (`node server.js --token TU_TOKEN`) o mediante esas variables de entorno; no se pide en la página ni se envía desde el navegador.
 - No se escribe en la caché, en el CSV de salida ni en los mensajes.
 - No lo guardes en `contrato_ejemplo.json` ni lo subas a Git.

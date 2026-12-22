@@ -81,15 +81,27 @@ public class PruebasNucleo {
         });
 
         test("lectura: errores localizados por fila", () -> {
+            // 00:30 se acepta como cuarto de hora (mejora real de formatos de distribuidora).
             var l = LectorConsumos.leerTexto("Fecha;Hora;kWh\n31/02/2026;00:00;1\n01/11/2026;00:00;abc\n01/11/2026;24:00;1\n01/11/2026;00:30;1\n");
-            igual(4, l.errores().size());
+            igual(3, l.errores().size());
             if (!l.errores().get(0).startsWith("Fila 2")) throw new AssertionError(l.errores().get(0));
+            // Debe haber aceptado el cuarto de hora.
+            igual(1, l.registros().size());
+            igual(0, l.registros().get(0).hora());
         });
 
         test("lectura: duplicados", () -> {
             var c = LectorConsumos.aHorasUtc(LectorConsumos.leerTexto("01/11/2026;5;1\n01/11/2026;5;2\n").registros());
             igual(1, c.errores().size());
             if (!c.errores().get(0).contains("duplicado") || !c.errores().get(0).contains("01/11/2026 05:00")) throw new AssertionError(c.errores().get(0));
+        });
+
+        test("lectura: cuartos de hora se agregan a la hora", () -> {
+            var l = LectorConsumos.leerTexto("fecha_hora,consumo_kwh\n2026-01-01T00:00:00+01:00,0.10\n2026-01-01T00:15:00+01:00,0.20\n2026-01-01T00:30:00+01:00,0.30\n2026-01-01T00:45:00+01:00,0.40\n");
+            igual(0, l.errores().size());
+            igual(1, l.registros().size());
+            igual(0, l.registros().get(0).hora());
+            igualNum("1.00", l.registros().get(0).kwh());
         });
 
         test("cálculo: ejemplo del enunciado a mano (0,1326 €)", () -> {

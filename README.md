@@ -60,34 +60,31 @@ CalculadoraPVPC/
 ## Ejecutar
 
 1. Consigue un token gratuito de ESIOS en <https://www.esios.ree.es/es/token>.
-2. Arranca el programa con el token:
+2. Arranca el programa con el token (único argumento):
 
 ```cmd
-run.cmd --token TU_TOKEN
+run.cmd TU_TOKEN
 ```
 
-3. Cuando lo pida, introduce la ruta del CSV de consumos (puedes arrastrar el archivo a la consola):
+3. El programa te pedirá por consola la ruta del CSV (salida normal, no error). Escribe el nombre o arrastra el archivo:
 
 ```text
-Introduce la ruta del CSV/XLSX de consumos: consumos_noviembre.csv
+Ruta del CSV: consumo-ejemplo-enero-2026.csv
 ```
 
-El programa lee las fechas que hay dentro del CSV, descarga los precios PVPC de ESIOS para ese rango, calcula el coste hora a hora y muestra el total.
+4. Si no pasas --contrato, el programa te preguntará si usar contrato_ejemplo.json o te pedirá los datos del contrato por terminal (potencia, precios de potencia, alquiler, impuestos, IVA). Puedes guardar esos datos en mi_contrato.json para reutilizarlos.
 
-También puedes pasar el CSV directamente como argumento:
+También puedes pasarlo todo en una sola línea:
 
 ```cmd
-run.cmd consumos_noviembre.csv --token TU_TOKEN
+run.cmd TU_TOKEN consumo-ejemplo-enero-2026.csv
 ```
 
-4. Si no pasas `--contrato`, el programa te pedirá los datos del contrato por terminal (potencia, precios de potencia, alquiler, impuestos). Si existe `contrato_ejemplo.json`, te ofrecerá usarlo.
-
 Notas:
-- No hace falta indicar fecha de inicio ni fin: se toman del propio CSV. Si quieres limitar el periodo, puedes usar `--inicio` y `--fin`.
-- El token se pasa por argumento (`--token TU_TOKEN`). También se admite `ESIOS_TOKEN`/`ESIOS_API_TOKEN` en la sesión.
-- Para la web, inicia `server.js` con su propio argumento `--token TU_TOKEN` o la variable de entorno: los argumentos de `run.cmd` no se comparten con el proceso web.
-- `run.cmd` arranca PowerShell con `-ExecutionPolicy Bypass`, así que funciona aunque la ejecución de scripts `.ps1` esté deshabilitada.
-
+- No hace falta indicar fecha de inicio ni fin: se detectan automáticamente del CSV.
+- El token no se guarda en archivos ni se muestra por pantalla.
+- Formatos CSV admitidos: separado por ;, , o tabulador; coma/punto decimal; fecha+hora o fecha-hora ISO; cuartos de hora (se agregan a la hora).
+- un.cmd funciona aunque la ejecución de scripts .ps1 esté bloqueada en Windows.
 ### Opciones
 
 | Opción | Significado |

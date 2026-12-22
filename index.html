@@ -4,118 +4,261 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#102a2a">
-  <title>Calculadora PVPC | Tu energía, al detalle</title>
+  <title>Calculadora PVPC | Tu factura de luz, hora a hora</title>
+  <meta name="description" content="Sube tu CSV de consumo horario y calcula tu factura PVPC 2.0TD con precios oficiales.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div class="bg-orb orb-a"></div>
+  <div class="bg-orb orb-b"></div>
   <main class="app">
     <header class="hero">
-      <div>
-        <p class="eyebrow"><span class="live-dot"></span> PVPC 2.0TD <span class="eyebrow-separator">/</span> PENÍNSULA</p>
-        <h1>Tu energía,<br><span>al detalle.</span></h1>
-        <p class="subtitle">Descubre cuánto cuesta cada hora. Cruza tu consumo con los precios oficiales y estima tu factura.</p>
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="live-dot"></span>PVPC 2.0TD <span class="eyebrow-separator">/</span> PENÍNSULA</p>
+        <h1>Tu factura de luz,<br><span>hora a hora.</span></h1>
+        <p class="subtitle">Sube tu CSV de consumo, cruza cada hora con su precio PVPC oficial y obtén un desglose claro. Sin hojas de cálculo ni cuentas a mano.</p>
+        <div class="hero-pills">
+          <span class="pill">📄 CSV / XLSX</span>
+          <span class="pill">⚡ Precio real por hora</span>
+          <span class="pill">✨ 100% local y visual</span>
+        </div>
       </div>
-      <div class="hero-mark" aria-hidden="true"><span>€</span><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="hero-mark" aria-hidden="true">
+        <div class="hero-mark-inner">
+          <span class="hero-euro">€</span>
+          <div class="hero-bars">
+            <i style="--h:28%"></i><i style="--h:46%"></i><i style="--h:35%"></i><i style="--h:72%"></i><i style="--h:54%"></i><i style="--h:88%"></i><i style="--h:62%"></i>
+          </div>
+        </div>
+      </div>
     </header>
 
     <section class="card input-card">
       <div class="section-heading">
         <span class="step">01</span>
-        <div><h2>Tu consumo</h2><p>Sube tu archivo horario o pega los datos directamente.</p></div>
+        <div>
+          <h2>Sube tu consumo</h2>
+          <p>Arrastra el CSV de tu distribuidora o selecciónalo. El ejemplo del proyecto funciona directamente.</p>
+        </div>
       </div>
-      <label class="dropzone" for="csvFile">
-        <span class="upload-icon" aria-hidden="true">↑</span>
-        <span class="drop-title">Elige tu archivo de consumo</span>
-        <span class="drop-hint">CSV · También puedes pegar tus datos debajo</span>
-        <input id="csvFile" type="file" accept=".csv,text/csv">
+
+      <label class="dropzone" id="dropzone" for="csvFile">
+        <input id="csvFile" type="file" accept=".csv,.txt,.tsv,.xlsx">
+        <span class="upload-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0 4 4m-4-4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4 20h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </span>
+        <span class="drop-title">Arrastra tu CSV aquí</span>
+        <span class="drop-hint">o haz clic para seleccionarlo · también puedes pegar los datos abajo</span>
+        <span class="drop-file" id="dropFileName"></span>
       </label>
-      <label class="visually-hidden" for="consumos">Datos de consumo CSV</label>
-      <textarea id="consumos" rows="6" placeholder="Fecha;Hora;Consumo (kWh)&#10;01/11/2026;00:00;0,35&#10;01/11/2026;01:00;0,28"></textarea>
-      <p id="consumoInfo" class="info" aria-live="polite"></p>
+
+      <div class="consumo-meta">
+        <div class="meta-chip" id="chipRegistros"><span class="meta-dot"></span><span id="chipRegistrosText">Ningún archivo cargado</span></div>
+        <div class="meta-chip" id="chipPeriodo"><span class="meta-dot muted"></span><span id="chipPeriodoText">Periodo pendiente</span></div>
+      </div>
+
+      <details class="paste-details">
+        <summary>Ver / pegar datos manualmente</summary>
+        <label class="textarea-label" for="consumos">
+          <span class="label-row">Datos de consumo <span class="muted">(CSV)</span></span>
+          <textarea id="consumos" rows="7" placeholder="fecha_hora;consumo_kwh
+2026-01-01 00:00;0,210
+2026-01-01 01:00;0,160"></textarea>
+        </label>
+      </details>
+      <div class="action-row">
+        <button id="cargarEjemplo" class="ghost-button" type="button">Probar con el ejemplo</button>
+        <p id="consumoInfo" class="info">Consejo: puedes usar <code>consumo-ejemplo-enero-2026.csv</code> incluido en la carpeta.</p>
+      </div>
     </section>
 
-    <section class="card">
+    <section class="card input-card">
       <div class="section-heading">
         <span class="step">02</span>
-        <div><h2>Tu contrato</h2><p>Los importes fiscales y de potencia de tu factura.</p></div>
+        <div>
+          <h2>Precios PVPC</h2>
+          <p>Elige de dónde salen los precios. Para el ejemplo, ya vienen incluidos.</p>
+        </div>
       </div>
-      <div class="grid three">
-        <label>Potencia punta P1 <span class="unit">(kW)</span><input id="potenciaPunta" type="number" min="0" step="0.01" value="4.6"></label>
-        <label>Potencia valle P2 <span class="unit">(kW)</span><input id="potenciaValle" type="number" min="0" step="0.01" value="4.6"></label>
-        <label>Precio potencia punta <span class="unit">(€/kW·día)</span><input id="precioPotenciaPunta" type="number" min="0" step="0.000001" value="0"></label>
-        <label>Precio potencia valle <span class="unit">(€/kW·día)</span><input id="precioPotenciaValle" type="number" min="0" step="0.000001" value="0"></label>
-        <label>Bono social <span class="unit">(€/día)</span><input id="bonoSocial" type="number" min="0" step="0.000001" value="0"></label>
-        <label>Impuesto eléctrico <span class="unit">(%)</span><input id="impuestoPct" type="number" min="0" step="0.000001" value="5.11269632"></label>
-        <label>Mínimo IEE <span class="unit">(€/MWh)</span><input id="impuestoMin" type="number" min="0" step="0.000001" value="0.5"></label>
-        <label>Alquiler contador <span class="unit">(€/mes)</span><input id="alquiler" type="number" min="0" step="0.000001" value="0.81"></label>
-        <label>IVA <span class="unit">(%)</span><input id="iva" type="number" min="0" step="0.01" value="21"></label>
+
+      <div class="source-grid" id="sourceGrid">
+        <label class="source-option active" data-source="demo">
+          <input type="radio" name="priceSource" value="demo" checked>
+          <span class="source-radio" aria-hidden="true"></span>
+          <span class="source-body">
+            <span class="source-title">Precios incluidos <span class="badge">Recomendado</span></span>
+            <span class="source-desc">Usa los precios PVPC reales de enero 2026 incluidos en el proyecto. Funciona sin internet.</span>
+          </span>
+        </label>
+
+        <label class="source-option" data-source="file">
+          <input type="radio" name="priceSource" value="file">
+          <span class="source-radio" aria-hidden="true"></span>
+          <span class="source-body">
+            <span class="source-title">Cargar archivo de precios</span>
+            <span class="source-desc">Sube un JSON o CSV con precios horarios si quieres calcular otro periodo distinto al ejemplo.</span>
+          </span>
+        </label>
       </div>
-      <p class="warning">Comprueba los importes con tu factura para obtener una estimación fiable.</p>
+
+      <div class="source-panel hidden" id="panelFile">
+        <label class="file-picker" for="pricesFile">
+          <span class="file-picker-label">Archivo de precios (JSON o CSV)</span>
+          <input id="pricesFile" type="file" accept=".json,.csv,.txt">
+        </label>
+        <p class="info" id="pricesFileInfo">Formato aceptado: JSON con mapa UTC→precio, o CSV con columnas datetime/precio.</p>
+      </div>
+
+      <p class="warning" id="priceStatus">
+        <span class="warning-icon">✓</span>
+        <span id="priceStatusText">Listo: hay precios de ejemplo cargados para enero 2026 (744 horas).</span>
+      </p>
     </section>
 
-    <button id="calcular" class="calculate-button" type="button"><span>Calcular mi factura</span><span aria-hidden="true">↗</span></button>
-    <p id="errores" class="error" role="alert"></p>
+    <section class="card input-card">
+      <div class="section-heading">
+        <span class="step">03</span>
+        <div>
+          <h2>Datos del contrato</h2>
+          <p>Ajusta estos valores para aproximar tu factura. Los importes son orientativos.</p>
+        </div>
+      </div>
+      <div class="grid three">
+        <label>Potencia punta P1 <span class="unit">kW</span><input id="potenciaPunta" type="text" inputmode="decimal" value="3,45"></label>
+        <label>Potencia valle P2 <span class="unit">kW</span><input id="potenciaValle" type="text" inputmode="decimal" value="3,45"></label>
+        <label>Bono social / financiación <span class="unit">€/día</span><input id="bonoSocial" type="text" inputmode="decimal" value="0,006282"></label>
+        <label>Precio potencia punta <span class="unit">€/kW·día</span><input id="precioPotenciaPunta" type="text" inputmode="decimal" value="0,099229"></label>
+        <label>Precio potencia valle <span class="unit">€/kW·día</span><input id="precioPotenciaValle" type="text" inputmode="decimal" value="0,008313"></label>
+        <label>Alquiler contador <span class="unit">€/mes</span><input id="alquiler" type="text" inputmode="decimal" value="0,81"></label>
+        <label>Impuesto eléctrico <span class="unit">%</span><input id="impuestoPct" type="text" inputmode="decimal" value="5,11269632"></label>
+        <label>Mínimo impuesto eléctrico <span class="unit">€/MWh</span><input id="impuestoMin" type="text" inputmode="decimal" value="0,5"></label>
+        <label>IVA <span class="unit">%</span><input id="iva" type="text" inputmode="decimal" value="21"></label>
+      </div>
+      <p class="warning subtle"><span class="warning-icon">i</span><span>Valores por defecto iguales a <code>contrato_ejemplo.json</code>. Cámbialos por los de tu contrato para un total real.</span></p>
 
-    <section id="resultados" class="results hidden" aria-live="polite">
+    </section>
+
+    <button id="calcular" class="calculate-button" type="button">
+      <span class="btn-text">Calcular mi factura</span>
+      <span class="btn-arrow" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </span>
+    </button>
+
+    <div id="errores" class="error" aria-live="polite"></div>
+
+    <section id="resultados" class="results hidden">
       <div class="results-heading">
-        <div><p class="eyebrow">TU RESUMEN</p><h2 id="periodoResultado">Resultado</h2></div>
+        <div>
+          <p class="eyebrow">04 / RESULTADO</p>
+          <h2 id="resultadoTitulo">Tu factura estimada</h2>
+          <p class="result-period" id="periodoResultado"></p>
+        </div>
         <div class="result-actions">
+          <button id="descargarCsv" class="secondary-button" type="button">Descargar detalle CSV</button>
           <button id="copiarInforme" class="secondary-button" type="button">Copiar informe</button>
-          <button id="descargarCsv" class="secondary-button" type="button">Descargar CSV</button>
         </div>
       </div>
+
       <div class="overview-grid">
-        <div class="total"><span>FACTURA ESTIMADA</span><strong id="total"></strong><small>Impuestos incluidos</small></div>
-        <div class="stat-card"><span>Consumo total</span><strong id="consumoTotal"></strong><small>en el periodo</small></div>
-        <div class="stat-card"><span>Coste de energía</span><strong id="energia"></strong><small>precio PVPC</small></div>
-        <div class="stat-card"><span>Precio medio</span><strong id="precioMedio"></strong><small>ponderado por consumo</small></div>
+        <article class="total">
+          <span>Total estimado</span>
+          <strong id="total">—</strong>
+          <small id="totalSub">Impuestos incluidos</small>
+        </article>
+        <article class="stat-card">
+          <div class="stat-icon">⚡</div>
+          <span>Consumo total</span>
+          <strong id="consumoTotal">—</strong>
+          <small id="consumoHoras">—</small>
+        </article>
+        <article class="stat-card">
+          <div class="stat-icon">💶</div>
+          <span>Coste energía (PVPC)</span>
+          <strong id="energia">—</strong>
+          <small>Precio real hora a hora</small>
+        </article>
+        <article class="stat-card">
+          <div class="stat-icon">📊</div>
+          <span>Precio medio</span>
+          <strong id="precioMedio">—</strong>
+          <small id="precioMinMax">—</small>
+        </article>
       </div>
-      <article class="card inner-card invoice-card">
-        <h3>Desglose de factura</h3>
-        <div class="table-wrap">
-          <table><thead><tr><th>Concepto</th><th>Importe</th></tr></thead><tbody id="componentesFactura"></tbody></table>
-        </div>
-      </article>
+
       <div class="grid two breakdowns">
-        <article class="card inner-card">
-          <div class="section-heading compact"><div><p class="eyebrow">TENDENCIA</p><h3>Coste por día</h3></div></div>
+        <section class="card inner-card">
+          <div class="card-title-row">
+            <h3>Coste por día</h3>
+            <span class="card-sub" id="diasCount"></span>
+          </div>
           <div id="graficoDias" class="bar-chart" aria-label="Gráfico de coste por día"></div>
-        </article>
-        <article class="card inner-card">
-          <div class="section-heading compact"><div><p class="eyebrow">PATRÓN DE CONSUMO</p><h3>Coste por hora</h3></div></div>
+        </section>
+        <section class="card inner-card">
+          <div class="card-title-row">
+            <h3>Coste por hora del día</h3>
+            <span class="card-sub">acumulado del periodo</span>
+          </div>
           <div id="graficoHoras" class="bar-chart hour-chart" aria-label="Gráfico de coste por hora"></div>
-        </article>
+        </section>
       </div>
+
       <div class="grid two breakdowns">
-        <article class="card inner-card">
-          <h3>Desglose por día</h3>
+        <section class="card inner-card">
+          <h3>Desglose de factura</h3>
           <div class="table-wrap">
-            <table><thead><tr><th>Fecha</th><th>kWh</th><th>Coste</th></tr></thead><tbody id="porDia"></tbody></table>
+            <table class="invoice-table">
+              <tbody id="componentesFactura"></tbody>
+            </table>
           </div>
-        </article>
-        <article class="card inner-card">
-          <h3>Acumulado por hora del día</h3>
+        </section>
+        <section class="card inner-card">
+          <h3>Resumen por día</h3>
           <div class="table-wrap">
-            <table><thead><tr><th>Hora</th><th>kWh</th><th>Coste</th></tr></thead><tbody id="porHora"></tbody></table>
+            <table>
+              <thead><tr><th>Día</th><th>kWh</th><th>€ energía</th></tr></thead>
+              <tbody id="porDia"></tbody>
+            </table>
           </div>
-        </article>
+        </section>
       </div>
-      <article class="card inner-card detail-card">
-        <div class="detail-heading"><div><p class="eyebrow">DATOS HORARIOS</p><h3>Detalle de consumo y precio</h3></div><label class="search-label">Filtrar<input id="filtroDetalle" type="search" placeholder="Fecha u hora"></label></div>
+
+      <section class="card inner-card detail-card">
+        <div class="detail-heading">
+          <div>
+            <p class="eyebrow">DETALLE HORARIO</p>
+            <h3>Cada hora, su precio y su coste</h3>
+          </div>
+          <label class="search-label">Buscar fecha u hora
+            <input id="filtroDetalle" type="search" placeholder="Ej. 2026-01-06 o 13:00">
+          </label>
+        </div>
         <div class="table-wrap detail-table">
           <table>
-            <thead><tr><th>Fecha y hora</th><th>UTC</th><th>Consumo</th><th>€/kWh</th><th>Coste energía</th></tr></thead>
+            <thead><tr><th>Fecha y hora (local)</th><th>UTC</th><th>Consumo</th><th>Precio €/kWh</th><th>Coste €</th></tr></thead>
             <tbody id="detalle"></tbody>
           </table>
         </div>
-      </article>
-      <details class="card report-card">
-        <summary>Ver informe completo de terminal</summary>
+      </section>
+
+      <details class="card inner-card report-card">
+        <summary>Ver informe completo (texto)</summary>
+        <div class="report-actions">
+          <button id="copiarInformeSecundario" class="secondary-button" type="button">Copiar informe</button>
+        </div>
         <pre id="informe" class="report"></pre>
-        <button id="copiarInformeSecundario" class="secondary-button" type="button">Copiar informe</button>
       </details>
     </section>
+
+    <footer class="footer">
+      <p>Calculadora PVPC 2.0TD · Precios oficiales ESIOS (indicador 1001, Península) · Cálculo local en tu navegador.</p>
+    </footer>
   </main>
+
+  <script src="precios-demo.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

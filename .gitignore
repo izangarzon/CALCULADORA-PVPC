@@ -38,6 +38,7 @@ build/
 ### Secretos locales ###
 .env
 *.token
+mi_contrato.json
 
 ### Sistema ###
 Thumbs.db

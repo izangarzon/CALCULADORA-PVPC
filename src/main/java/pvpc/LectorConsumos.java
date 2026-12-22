@@ -16,10 +16,12 @@ import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -98,7 +100,12 @@ public final class LectorConsumos {
             }
         }
         if (delimitador == null) {
-            return new Lectura(List.of(), List.of("No se detectó el separador de columnas (; , o tabulador)"));
+            String primera = lineas[primeraLinea];
+            String muestra = primera.length() > 80 ? primera.substring(0, 80) + "..." : primera;
+            return new Lectura(List.of(), List.of(
+                    "No se detectó el separador de columnas (; , o tabulador).",
+                    "Primera línea leída: " + muestra,
+                    "Comprueba que has indicado el archivo CSV correcto (no el contenido pegado, ni un PDF)."));
         }
         for (int i = primeraLinea; i < lineas.length; i++) {
             String linea = lineas[i];
@@ -135,15 +142,52 @@ public final class LectorConsumos {
             }
         }
 
-        List<Registro> registros = new ArrayList<>();
+        List<RegistroMinuto> leidos = new ArrayList<>();
         for (int i = primeraFilaDatos; i < filas.size(); i++) {
             Fila fila = filas.get(i);
-            Registro registro = parsearRegistro(fila, columnas, errores);
+            RegistroMinuto registro = parsearRegistro(fila, columnas, errores);
             if (registro != null) {
-                registros.add(registro);
+                leidos.add(registro);
             }
         }
+        List<Registro> registros = agregarPorHora(leidos, errores);
         return new Lectura(List.copyOf(registros), List.copyOf(errores));
+    }
+
+    private static List<Registro> agregarPorHora(List<RegistroMinuto> leidos, List<String> errores) {
+        if (leidos.isEmpty()) return List.of();
+        boolean hayCuartos = leidos.stream().anyMatch(r -> r.fechaHora().getMinute() != 0);
+
+        if (!hayCuartos) {
+            // Modo horario: preservar comportamiento original (duplicados/ DST los gestiona aHorasUtc).
+            List<Registro> salida = new ArrayList<>(leidos.size());
+            for (RegistroMinuto r : leidos) {
+                salida.add(new Registro(r.fechaHora().toLocalDate(), r.fechaHora().getHour(), r.kwh()));
+            }
+            return salida;
+        }
+
+        // Modo cuartos de hora: agregar a la hora.
+        Map<LocalDateTime, BigDecimal> suma = new LinkedHashMap<>();
+        Set<LocalDateTime> vistos = new HashSet<>();
+        for (RegistroMinuto r : leidos) {
+            if (!vistos.add(r.fechaHora())) {
+                errores.add(formatoFechaHora(r.fechaHora()) + ": registro duplicado");
+                continue;
+            }
+            LocalDateTime clave = r.fechaHora().withMinute(0).withSecond(0).withNano(0);
+            suma.merge(clave, r.kwh(), BigDecimal::add);
+        }
+        List<Registro> salida = new ArrayList<>(suma.size());
+        for (var e : suma.entrySet()) {
+            salida.add(new Registro(e.getKey().toLocalDate(), e.getKey().getHour(), e.getValue()));
+        }
+        return salida;
+    }
+
+    private static String formatoFechaHora(LocalDateTime fechaHora) {
+        return fechaHora.toLocalDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                + String.format(" %02d:%02d", fechaHora.getHour(), fechaHora.getMinute());
     }
 
     private static Columnas detectarColumnas(List<String> cabecera) {
@@ -172,7 +216,9 @@ public final class LectorConsumos {
         return null;
     }
 
-    private static Registro parsearRegistro(Fila fila, Columnas columnas, List<String> errores) {
+    private record RegistroMinuto(LocalDateTime fechaHora, BigDecimal kwh, int fila) {}
+
+    private static RegistroMinuto parsearRegistro(Fila fila, Columnas columnas, List<String> errores) {
         String textoKwh = campo(fila, columnas.consumo());
         BigDecimal kwh = parsearKwh(textoKwh);
         if (kwh == null) {
@@ -184,38 +230,37 @@ public final class LectorConsumos {
             return null;
         }
 
-        LocalDate fecha;
-        int hora;
+        LocalDateTime fechaHora;
         if (columnas.combinada()) {
             String texto = campo(fila, columnas.fechaHora());
-            LocalDateTime fechaHora = parsearFechaHora(texto);
+            fechaHora = parsearFechaHora(texto);
             if (fechaHora == null) {
                 errores.add("Fila " + fila.numero() + ": fecha y hora inválidas '" + texto + "'");
                 return null;
             }
-            fecha = fechaHora.toLocalDate();
-            hora = fechaHora.getHour();
-            if (fechaHora.getMinute() != 0 || fechaHora.getSecond() != 0) {
-                errores.add("Fila " + fila.numero() + ": la hora debe ser exacta (00:00, 01:00...), no '" + texto + "'");
-                return null;
-            }
         } else {
             String textoFecha = campo(fila, columnas.fecha());
-            fecha = parsearFecha(textoFecha);
+            LocalDate fecha = parsearFecha(textoFecha);
             if (fecha == null) {
                 errores.add("Fila " + fila.numero() + ": fecha inválida '" + textoFecha + "'");
                 return null;
             }
             String textoHora = campo(fila, columnas.hora());
-            Integer h = parsearHora(textoHora);
-            if (h == null) {
+            LocalDateTime hora = parsearHoraComoDateTime(fecha, textoHora);
+            if (hora == null) {
                 errores.add("Fila " + fila.numero() + ": hora inválida '" + textoHora
-                        + "' (debe ser una hora completa entre 0 y 23)");
+                        + "' (debe ser una hora completa entre 0 y 23, o cuartos de hora)");
                 return null;
             }
-            hora = h;
+            fechaHora = hora;
         }
-        return new Registro(fecha, hora, kwh);
+
+        if (fechaHora.getSecond() != 0 || fechaHora.getNano() != 0 || (fechaHora.getMinute() % 15) != 0) {
+            errores.add("Fila " + fila.numero() + ": la hora debe ser exacta o en cuartos de hora (00:00, 00:15, 00:30, 00:45), no '"
+                    + fechaHora.toLocalTime() + "'");
+            return null;
+        }
+        return new RegistroMinuto(fechaHora, kwh, fila.numero());
     }
 
     private static String campo(Fila fila, int indice) {
@@ -335,6 +380,48 @@ public final class LectorConsumos {
             return null;
         }
         return hora;
+    }
+
+    private static LocalDateTime parsearHoraComoDateTime(LocalDate fecha, String texto) {
+        String valor = texto == null ? "" : texto.trim();
+        if (valor.isEmpty()) return null;
+        int guion = valor.indexOf('-');
+        if (guion > 0) valor = valor.substring(0, guion).trim();
+
+        // Hora numérica de Excel (fracción del día): 0.041666.. = 01:00, 0.25 = 06:00
+        if (valor.matches("\\d+(\\.\\d+)?") && valor.contains(".")) {
+            try {
+                double fraccion = Double.parseDouble(valor);
+                if (fraccion < 0 || fraccion >= 1) return null;
+                int totalMinutos = (int) Math.round(fraccion * 24 * 60);
+                int hora = (totalMinutos / 60) % 24;
+                int minuto = totalMinutos % 60;
+                if (minuto % 15 != 0) return null;
+                return fecha.atTime(hora, minuto);
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+
+        int hora;
+        int minuto = 0;
+        try {
+            if (valor.contains(":")) {
+                String[] partes = valor.split(":");
+                if (partes.length < 1 || partes.length > 3) return null;
+                hora = Integer.parseInt(partes[0].trim());
+                if (partes.length > 1) minuto = Integer.parseInt(partes[1].trim());
+                int segundo = partes.length > 2 ? Integer.parseInt(partes[2].trim()) : 0;
+                if (segundo != 0) return null;
+            } else {
+                hora = Integer.parseInt(valor);
+            }
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        if (hora < 0 || hora > 23 || minuto < 0 || minuto > 59) return null;
+        if (minuto % 15 != 0) return null;
+        return fecha.atTime(hora, minuto);
     }
 
     private static BigDecimal parsearKwh(String texto) {
